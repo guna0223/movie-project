@@ -111,9 +111,9 @@
 :root {
   --ch-nav-height: 70px;
   --ch-radius-xs: 6px;
-  --ch-radius-sm: 10px;
-  --ch-radius-md: 14px;
-  --ch-radius-lg: 18px;
+  --ch-radius-sm: 7px;
+  --ch-radius-md: 7px;
+  --ch-radius-lg: 7px;
   --ch-radius-pill: 9999px;
   --ch-container-max: 1440px;
   --ch-font: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -605,17 +605,30 @@ img {
   flex-shrink: 0;
 }
 
-.ch-brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #172554;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  display: grid;
-  place-items: center;
-  color: #F59E0B;
-  font-size: 1.1rem;
-  box-shadow: var(--ch-shadow-sm);
+.ch-brand-logo-full {
+  height: 40px;
+  width: auto;
+  max-width: 175px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ch-brand-logo-full:hover {
+  transform: scale(1.02);
+}
+
+.ch-brand-logo-full--footer {
+  height: 44px;
+  max-width: 195px;
+}
+
+@media (max-width: 520px) {
+  .ch-brand-logo-full {
+    height: 34px;
+    max-width: 145px;
+  }
 }
 
 .ch-brand-text {
@@ -703,26 +716,6 @@ img {
   align-items: center;
   gap: 8px;
   margin-left: auto;
-}
-
-.ch-currency-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--ch-radius-sm);
-  border: 1px solid var(--ch-border);
-  background: var(--ch-surface);
-  color: var(--ch-text);
-  font-size: 0.76rem;
-  font-weight: 700;
-  box-shadow: var(--ch-shadow-xs);
-  white-space: nowrap;
-}
-
-.ch-currency-pill span {
-  color: var(--ch-peacock);
 }
 
 /* Instant Search Dropdown */
@@ -1884,7 +1877,6 @@ img {
 
 /* ---------------- RESPONSIVE ---------------- */
 @media (max-width: 1180px) {
-  .ch-currency-pill,
   .ch-region-select {
     display: none;
   }

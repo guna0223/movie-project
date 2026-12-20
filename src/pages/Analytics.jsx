@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  getPopularTamilMovies,
+  getPopularIndianMovies,
   getTrending,
   getTopRatedMoviesPage,
-  getPopularMoviesPage,
   getPopularTvShows,
   getMovieGenres,
   getTvGenres,
@@ -35,16 +36,18 @@ import {
 const Analytics = () => {
   useDocumentTitle("India Box Office & Insights");
   const navigate = useNavigate();
-  const { rate, rateSource, toInr, formatINR, formatINRCompact } = useCurrency();
+  const { toInr, formatINR, formatINRCompact } = useCurrency();
 
-  const [dataset, setDataset] = useState("trending");
+  const [dataset, setDataset] = useState("tamil");
   const [rawData, setRawData] = useState({
+    tamil: [],
+    indian: [],
     trending: [],
-    popularMovies: [],
     topRated: [],
     popularTv: [],
   });
   const [boxOffice, setBoxOffice] = useState([]);
+  const [financialMap, setFinancialMap] = useState({});
   const [boxOfficeLoading, setBoxOfficeLoading] = useState(false);
   const [genreMap, setGenreMap] = useState({});
   const [sortCol, setSortCol] = useState("popularity");
@@ -55,9 +58,10 @@ const Analytics = () => {
     setLoading(true);
     setError(null);
     try {
-      const [tr, pop, top, tv, mg, tg] = await Promise.all([
+      const [ta, ind, tr, top, tv, mg, tg] = await Promise.all([
+        getPopularTamilMovies(1),
+        getPopularIndianMovies("", 1),
         getTrending("all", "week", 1),
-        getPopularMoviesPage(1),
         getTopRatedMoviesPage(1),
         getPopularTvShows(1),
         getMovieGenres(),
@@ -70,8 +74,9 @@ const Analytics = () => {
       setGenreMap(map);
 
       setRawData({
+        tamil: ta?.results || [],
+        indian: ind?.results || [],
         trending: tr?.results || [],
-        popularMovies: pop?.results || [],
         topRated: top?.results || [],
         popularTv: tv?.results || [],
       });
@@ -88,14 +93,15 @@ const Analytics = () => {
 
   const activeItems = useMemo(() => rawData[dataset] || [], [rawData, dataset]);
 
-  // Fetch REAL box office & budget from TMDB details for top 6 movies in the current snapshot
+  // Fetch real budget & box office from TMDB details for top 12 movies in the current snapshot
   useEffect(() => {
     const movieCandidates = activeItems
       .filter((i) => getMediaType(i, dataset === "popularTv" ? "tv" : "movie") === "movie")
-      .slice(0, 6);
+      .slice(0, 12);
 
     if (movieCandidates.length === 0) {
       setBoxOffice([]);
+      setFinancialMap({});
       return;
     }
 
@@ -107,15 +113,24 @@ const Analytics = () => {
     )
       .then((results) => {
         if (controller.signal.aborted) return;
-        const rows = results
-          .filter((r) => r.status === "fulfilled" && (r.value?.revenue > 0 || r.value?.budget > 0))
-          .map((r) => ({
-            id: r.value.id,
-            title: r.value.title,
-            budgetUsd: r.value.budget || 0,
-            revenueUsd: r.value.revenue || 0,
-          }))
-          .sort((a, b) => (b.revenueUsd || b.budgetUsd) - (a.revenueUsd || a.budgetUsd));
+        const map = {};
+        const rows = [];
+        results.forEach((r) => {
+          if (r.status !== "fulfilled" || !r.value) return;
+          const budgetUsd = r.value.budget || 0;
+          const revenueUsd = r.value.revenue || 0;
+          map[r.value.id] = { budgetUsd, revenueUsd };
+          if (revenueUsd > 0 || budgetUsd > 0) {
+            rows.push({
+              id: r.value.id,
+              title: r.value.title,
+              budgetUsd,
+              revenueUsd,
+            });
+          }
+        });
+        rows.sort((a, b) => (b.revenueUsd || b.budgetUsd) - (a.revenueUsd || a.budgetUsd));
+        setFinancialMap(map);
         setBoxOffice(rows);
       })
       .finally(() => {
@@ -227,10 +242,10 @@ const Analytics = () => {
           value: revInr > 0 ? revInr : budInr,
           color: revInr >= budInr && revInr > 0 ? "#15803D" : revInr > 0 ? "#881337" : "#0F766E",
           extra: budInr > 0 ? `Budget ${formatINRCompact(budInr)}` : undefined,
-          tooltip: `${m.title}\nBox Office: ${revInr > 0 ? formatINR(revInr) : "N/A"}\nBudget: ${budInr > 0 ? formatINR(budInr) : "N/A"}\n(Converted at ₹${rate.toFixed(2)}/USD)`,
+          tooltip: `${m.title}\nBox Office: ${revInr > 0 ? formatINR(revInr) : "N/A"}\nBudget: ${budInr > 0 ? formatINR(budInr) : "N/A"}`,
         };
       }),
-    [boxOffice, toInr, formatINR, formatINRCompact, rate]
+    [boxOffice, toInr, formatINR, formatINRCompact]
   );
 
   const totalBoxOfficeInr = useMemo(
@@ -252,17 +267,18 @@ const Analytics = () => {
       <div className="ch-container">
         <div className="ch-page-header">
           <div>
-            <span className="ch-section__eyebrow">Live TMDB Intelligence · India (en-IN)</span>
+            <span className="ch-section__eyebrow">Tamil Nadu & India · Live Insights</span>
             <h1 className="ch-page-header__title">Box Office & Insights Dashboard</h1>
             <p className="ch-page-header__desc">
-              Real-time box office totals in INR (₹), genre distributions, and audience metrics. FX rate: 1 USD = ₹{rate.toFixed(2)} ({rateSource}).
+              Real-time budgets, box office collections, genre distributions, and audience metrics.
             </p>
           </div>
 
           <div className="ch-segmented" role="tablist" aria-label="Analytics dataset">
             {[
-              { id: "trending", label: "Trending" },
-              { id: "popularMovies", label: "Popular Movies" },
+              { id: "tamil", label: "Tamil (Kollywood)" },
+              { id: "indian", label: "Indian Cinema" },
+              { id: "trending", label: "Global Trending" },
               { id: "topRated", label: "Top Rated" },
               { id: "popularTv", label: "Popular TV" },
             ].map((tab) => (
@@ -280,7 +296,7 @@ const Analytics = () => {
         {loading ? (
           <div className="ch-stats-grid">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="ch-skeleton" style={{ height: 108, borderRadius: 14 }} />
+              <div key={i} className="ch-skeleton" style={{ height: 108, borderRadius: 7 }} />
             ))}
           </div>
         ) : error ? (
@@ -323,13 +339,12 @@ const Analytics = () => {
             {dataset !== "popularTv" && (boxOfficeLoading || boxOfficeBars.length > 0) && (
               <div style={{ marginTop: 20 }}>
                 {boxOfficeLoading ? (
-                  <div className="ch-skeleton" style={{ height: 220, borderRadius: 14 }} />
+                  <div className="ch-skeleton" style={{ height: 220, borderRadius: 7 }} />
                 ) : (
                   <HorizontalBarChart
-                    title="Box Office Collections in INR (₹)"
-                    subtitle={`Live USD → INR conversion at ₹${rate.toFixed(2)}/USD (${rateSource} rate). Hover bars for exact INR amounts.`}
-                    badge="INR · en-IN"
-                    items={boxOfficeBars}
+                    title="Box Office Collections"
+                    subtitle="Hover any bar to view exact collection and budget totals."
+                    items={boxOfficeBars.slice(0, 8)}
                     formatValue={(v) => formatINRCompact(v)}
                     legend={[
                       { label: "Gross ≥ Budget (Profitable)", color: "#15803D" },
@@ -405,8 +420,9 @@ const Analytics = () => {
                       <th>Title</th>
                       <th>Type</th>
                       <th>Language</th>
-                      <th>Release (DD/MM/YYYY)</th>
-                      <th>Popularity</th>
+                      <th>Release</th>
+                      {dataset !== "popularTv" && <th>Budget</th>}
+                      {dataset !== "popularTv" && <th>Box Office</th>}
                       <th>Votes</th>
                       <th>Score</th>
                     </tr>
@@ -414,6 +430,9 @@ const Analytics = () => {
                   <tbody>
                     {sortedRows.map((item, idx) => {
                       const type = getMediaType(item, dataset === "popularTv" ? "tv" : "movie");
+                      const fin = financialMap[item.id];
+                      const budgetInr = fin?.budgetUsd > 0 ? toInr(fin.budgetUsd) : 0;
+                      const revenueInr = fin?.revenueUsd > 0 ? toInr(fin.revenueUsd) : 0;
                       return (
                         <tr
                           key={`${type}-${item.id}`}
@@ -451,7 +470,16 @@ const Analytics = () => {
                           </td>
                           <td>{getLanguageName(item.original_language)}</td>
                           <td className="tabular-nums">{formatDate(getItemDate(item))}</td>
-                          <td className="tabular-nums">{formatNumber(item.popularity || 0)}</td>
+                          {dataset !== "popularTv" && (
+                            <td className="tabular-nums" title={budgetInr > 0 ? formatINR(budgetInr) : undefined}>
+                              {budgetInr > 0 ? formatINRCompact(budgetInr) : "—"}
+                            </td>
+                          )}
+                          {dataset !== "popularTv" && (
+                            <td className="tabular-nums" title={revenueInr > 0 ? formatINR(revenueInr) : undefined}>
+                              {revenueInr > 0 ? formatINRCompact(revenueInr) : "—"}
+                            </td>
+                          )}
                           <td className="tabular-nums" title={`${formatNumber(item.vote_count)} votes`}>
                             {formatCompactNumber(item.vote_count)}
                           </td>

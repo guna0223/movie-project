@@ -9,19 +9,22 @@ import ErrorState from "../components/ErrorState/ErrorState";
 import { useMovieContext } from "../contexts/MovieContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
+  getPopularTamilMovies,
+  getNowPlayingTamilMovies,
+  getUpcomingTamilMovies,
+  getTopRatedTamilMovies,
+  getPopularIndianMovies,
+  getTopRatedIndianMovies,
+  getPopularTamilTvShows,
+  getTopRatedHollywoodMovies,
   getTrending,
   getTrendingPeople,
-  getPopularMoviesPage,
-  getNowPlayingMovies,
-  getUpcomingMovies,
-  getTopRatedMovies,
-  getTopRatedTamilMovies,
-  getTopRatedHollywoodMovies,
   getMovieGenres,
   getTvGenres,
   discoverMovies,
+  INDIAN_LANGUAGES,
 } from "../services/api";
-import { getProfileUrl, PROFILE_FALLBACK, formatCompactNumber } from "../utils/formatters";
+import { getProfileUrl, PROFILE_FALLBACK, formatCompactNumber, formatNumber } from "../utils/formatters";
 
 const SORT_OPTIONS = [
   { value: "popularity.desc", label: "Most Popular" },
@@ -30,31 +33,56 @@ const SORT_OPTIONS = [
   { value: "vote_count.desc", label: "Most Voted" },
 ];
 
+const INDIAN_INDUSTRY_TABS = [
+  { id: "", label: "All India" },
+  { id: "hi", label: "Hindi" },
+  { id: "te", label: "Telugu" },
+  { id: "ml", label: "Malayalam" },
+  { id: "kn", label: "Kannada" },
+];
+
+const EXPLORER_LANG_PILLS = [
+  { code: "ta", label: "Tamil (Kollywood)" },
+  { code: INDIAN_LANGUAGES, label: "All Indian" },
+  { code: "hi", label: "Hindi" },
+  { code: "te", label: "Telugu" },
+  { code: "ml", label: "Malayalam" },
+  { code: "kn", label: "Kannada" },
+  { code: "en", label: "Hollywood" },
+  { code: "", label: "Global" },
+];
+
 const Home = () => {
-  useDocumentTitle("Home");
+  useDocumentTitle("Tamil & Indian Cinema");
   const { favorites, recentlyViewed } = useMovieContext();
 
-  const [trendingWindow, setTrendingWindow] = useState("week");
-  const [trendingType, setTrendingType] = useState("all");
-  const [trending, setTrending] = useState([]);
-  const [trendingLoading, setTrendingLoading] = useState(true);
-
-  const [nowPlaying, setNowPlaying] = useState([]);
-  const [upcoming, setUpcoming] = useState([]);
-  const [topRated, setTopRated] = useState([]);
+  // Spotlight scope: Tamil (default) | Indian | Global
+  const [spotlightScope, setSpotlightScope] = useState("tamil");
+  const [popularTamil, setPopularTamil] = useState([]);
+  const [nowPlayingTamil, setNowPlayingTamil] = useState([]);
+  const [upcomingTamil, setUpcomingTamil] = useState([]);
   const [topRatedTamil, setTopRatedTamil] = useState([]);
+  const [topRatedIndian, setTopRatedIndian] = useState([]);
+  const [tamilTv, setTamilTv] = useState([]);
   const [topRatedHollywood, setTopRatedHollywood] = useState([]);
+  const [globalTrending, setGlobalTrending] = useState([]);
   const [people, setPeople] = useState([]);
+
+  // Interactive Indian cinema row switcher
+  const [indianIndustry, setIndianIndustry] = useState("");
+  const [indianMovies, setIndianMovies] = useState([]);
+  const [indianLoading, setIndianLoading] = useState(true);
+
   const [rowsLoading, setRowsLoading] = useState(true);
   const [globalError, setGlobalError] = useState(null);
 
   const [genres, setGenres] = useState([]);
   const [genreMap, setGenreMap] = useState({});
 
-  // Interactive Catalog Explorer state (lazy fetched — NO 20-request waterfall!)
-  const [activeGenre, setActiveGenre] = useState("popular");
+  // Interactive Catalog Explorer — defaults to Tamil (ta) movies!
+  const [activeGenre, setActiveGenre] = useState("all");
   const [sortBy, setSortBy] = useState("popularity.desc");
-  const [langFilter, setLangFilter] = useState("");
+  const [langFilter, setLangFilter] = useState("ta");
   const [catalog, setCatalog] = useState([]);
   const [catalogPage, setCatalogPage] = useState(1);
   const [catalogTotalPages, setCatalogTotalPages] = useState(1);
@@ -69,20 +97,26 @@ const Home = () => {
       const [
         movieGenresRes,
         tvGenresRes,
-        nowPlayingRes,
-        upcomingRes,
-        topRatedRes,
-        tamilRes,
+        popularTamilRes,
+        nowPlayingTamilRes,
+        upcomingTamilRes,
+        topRatedTamilRes,
+        topRatedIndianRes,
+        tamilTvRes,
         hollywoodRes,
+        globalTrendingRes,
         peopleRes,
       ] = await Promise.allSettled([
         getMovieGenres(),
         getTvGenres(),
-        getNowPlayingMovies(1),
-        getUpcomingMovies(1),
-        getTopRatedMovies(1),
+        getPopularTamilMovies(1),
+        getNowPlayingTamilMovies(1),
+        getUpcomingTamilMovies(1),
         getTopRatedTamilMovies(1),
+        getTopRatedIndianMovies(1),
+        getPopularTamilTvShows(1),
         getTopRatedHollywoodMovies(1),
+        getTrending("movie", "week", 1),
         getTrendingPeople(1),
       ]);
 
@@ -96,23 +130,25 @@ const Home = () => {
       }
       setGenreMap(map);
 
-      if (nowPlayingRes.status === "fulfilled") setNowPlaying(nowPlayingRes.value.results || []);
-      if (upcomingRes.status === "fulfilled") setUpcoming(upcomingRes.value.results || []);
-      if (topRatedRes.status === "fulfilled") setTopRated(topRatedRes.value || []);
-      if (tamilRes.status === "fulfilled") setTopRatedTamil(tamilRes.value || []);
+      if (popularTamilRes.status === "fulfilled") setPopularTamil(popularTamilRes.value.results || []);
+      if (nowPlayingTamilRes.status === "fulfilled") setNowPlayingTamil(nowPlayingTamilRes.value.results || []);
+      if (upcomingTamilRes.status === "fulfilled") setUpcomingTamil(upcomingTamilRes.value.results || []);
+      if (topRatedTamilRes.status === "fulfilled") setTopRatedTamil(topRatedTamilRes.value || []);
+      if (topRatedIndianRes.status === "fulfilled") setTopRatedIndian(topRatedIndianRes.value.results || []);
+      if (tamilTvRes.status === "fulfilled") setTamilTv(tamilTvRes.value.results || []);
       if (hollywoodRes.status === "fulfilled") setTopRatedHollywood(hollywoodRes.value || []);
+      if (globalTrendingRes.status === "fulfilled") setGlobalTrending(globalTrendingRes.value.results || []);
       if (peopleRes.status === "fulfilled") setPeople(peopleRes.value.results || []);
 
-      const allFailed = [
-        nowPlayingRes,
-        upcomingRes,
-        topRatedRes,
-        tamilRes,
-        hollywoodRes,
+      const coreFailed = [
+        popularTamilRes,
+        nowPlayingTamilRes,
+        topRatedTamilRes,
+        topRatedIndianRes,
       ].every((r) => r.status === "rejected");
 
-      if (allFailed) {
-        const firstErr = nowPlayingRes.reason;
+      if (coreFailed) {
+        const firstErr = popularTamilRes.reason;
         setGlobalError(firstErr?.message || "Failed to connect to TMDB API.");
       }
     } finally {
@@ -124,44 +160,40 @@ const Home = () => {
     loadCoreData();
   }, [loadCoreData]);
 
-  // Trending spotlight & row (supports Day/Week & All/Movie/TV toggle)
+  // Dynamic Indian Cinema row by industry (All India / Hindi / Telugu / Malayalam / Kannada)
   useEffect(() => {
     let active = true;
-    setTrendingLoading(true);
-    getTrending(trendingType, trendingWindow, 1)
+    setIndianLoading(true);
+    getPopularIndianMovies(indianIndustry, 1)
       .then((data) => {
-        if (active) setTrending(data?.results || []);
+        if (active) setIndianMovies(data?.results || []);
       })
       .catch(() => {
-        if (active) setTrending([]);
+        if (active) setIndianMovies([]);
       })
       .finally(() => {
-        if (active) setTrendingLoading(false);
+        if (active) setIndianLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [trendingType, trendingWindow]);
+  }, [indianIndustry]);
 
-  // Catalog Explorer (on-demand fetching with pagination)
+  // Catalog Explorer (defaults to Tamil movies, lazy fetched with pagination)
   const fetchCatalog = useCallback(
     async (page = 1, append = false) => {
       if (append) setLoadingMore(true);
       else setCatalogLoading(true);
 
       try {
-        let data;
-        if (activeGenre === "popular" && sortBy === "popularity.desc" && !langFilter) {
-          data = await getPopularMoviesPage(page);
-        } else {
-          data = await discoverMovies({
-            genres: activeGenre !== "popular" ? [activeGenre] : [],
-            sortBy,
-            language: langFilter,
-            page,
-            minVotes: sortBy === "vote_average.desc" ? 150 : 0,
-          });
-        }
+        const data = await discoverMovies({
+          genres: activeGenre !== "all" ? [activeGenre] : [],
+          sortBy,
+          language: langFilter || undefined,
+          region: "IN",
+          page,
+          minVotes: sortBy === "vote_average.desc" ? (langFilter === "ta" ? 30 : 100) : 0,
+        });
         const results = data?.results || [];
         setCatalog((prev) => {
           if (!append) return results;
@@ -185,37 +217,60 @@ const Home = () => {
     fetchCatalog(1, false);
   }, [fetchCatalog]);
 
-  // Live computed KPI metrics from real TMDB data
+  // Hero Spotlight items based on selected scope
+  const spotlightItems = useMemo(() => {
+    if (spotlightScope === "indian") return topRatedIndian;
+    if (spotlightScope === "global") return globalTrending;
+    const merged = [...nowPlayingTamil, ...popularTamil, ...topRatedTamil];
+    const seen = new Set();
+    return merged.filter((m) => {
+      if (!m?.backdrop_path || seen.has(m.id)) return false;
+      seen.add(m.id);
+      return true;
+    });
+  }, [spotlightScope, nowPlayingTamil, popularTamil, topRatedTamil, topRatedIndian, globalTrending]);
+
+  const spotlightBadge =
+    spotlightScope === "indian"
+      ? "Indian Cinema"
+      : spotlightScope === "global"
+      ? "Global Trending"
+      : "Kollywood · Tamil";
+
+  // Live computed KPI metrics from real Tamil TMDB data
   const stats = useMemo(() => {
-    const rated = trending.filter((i) => i.vote_average > 0);
+    const rated = popularTamil.filter((i) => i.vote_average > 0);
     const avgRating =
       rated.length > 0
         ? (rated.reduce((sum, i) => sum + i.vote_average, 0) / rated.length).toFixed(1)
         : "—";
-    const peakItem = [...topRated].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0))[0];
-    const totalVotes = trending.reduce((sum, i) => sum + (i.vote_count || 0), 0);
+    const peakItem = [...topRatedTamil].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0))[0];
+    const totalVotes = topRatedTamil.reduce((sum, i) => sum + (i.vote_count || 0), 0);
 
     return {
-      trendingCount: trending.length,
       avgRating,
       peakScore: peakItem?.vote_average ? peakItem.vote_average.toFixed(1) : "—",
       peakTitle: peakItem?.title || "Loading...",
       totalVotes: formatCompactNumber(totalVotes),
     };
-  }, [trending, topRated]);
+  }, [popularTamil, topRatedTamil]);
 
-  const activeGenreName = useMemo(() => {
-    if (activeGenre === "popular") return "Popular Movies";
-    const found = genres.find((g) => g.id === activeGenre);
-    return found ? `${found.name} Movies` : "Movies";
-  }, [activeGenre, genres]);
+  const explorerTitle = useMemo(() => {
+    const langObj = EXPLORER_LANG_PILLS.find((l) => l.code === langFilter);
+    const langName = langObj ? (langObj.code === "ta" ? "Tamil" : langObj.code === INDIAN_LANGUAGES ? "Indian" : langObj.code === "" ? "All" : langObj.label) : "";
+    const genreName = activeGenre === "all" ? "" : genres.find((g) => g.id === activeGenre)?.name || "";
+    if (genreName && langName) return `${langName} ${genreName} Movies`;
+    if (langName) return `${langName} Movies`;
+    if (genreName) return `${genreName} Movies`;
+    return "Movies";
+  }, [activeGenre, langFilter, genres]);
 
   if (globalError) {
     return (
       <div className="ch-page">
         <div className="ch-container">
           <ErrorState
-            title="Unable to Load CineHub"
+            title="Unable to Load CineHub Tamil"
             message={globalError}
             onRetry={loadCoreData}
             actionTo={null}
@@ -227,88 +282,152 @@ const Home = () => {
 
   return (
     <div>
-      {/* HERO SPOTLIGHT CAROUSEL */}
-      <HeroSpotlight items={trending} loading={trendingLoading} genreMap={genreMap} />
+      {/* HERO SPOTLIGHT — TAMIL NADU & KOLLYWOOD FIRST */}
+      <HeroSpotlight
+        items={spotlightItems}
+        loading={rowsLoading}
+        genreMap={genreMap}
+        badgeLabel={spotlightBadge}
+      />
 
       {/* LIVE STATS RIBBON */}
-      <section className="ch-container ch-home-stats" aria-label="Live catalog statistics">
+      <section className="ch-container ch-home-stats" aria-label="Tamil cinema live statistics">
         <div className="ch-stats-grid">
           <StatCard
-            icon="bi-fire"
-            label="Trending Avg Score"
+            icon="bi-film"
+            label="Tamil Avg Score"
             value={stats.avgRating === "—" ? "—" : `${stats.avgRating} / 10`}
-            hint={`${stats.totalVotes} community votes`}
-            color="var(--ch-accent)"
+            hint={`${stats.totalVotes} TMDB votes on top Tamil hits`}
+            color="#172554"
           />
           <StatCard
             icon="bi-trophy-fill"
-            label="Top Rated Peak"
+            label="Top Tamil Peak"
             value={stats.peakScore === "—" ? "—" : `${stats.peakScore} / 10`}
             hint={stats.peakTitle}
-            color="var(--ch-amber)"
+            color="#F59E0B"
           />
           <StatCard
             icon="bi-bookmark-heart-fill"
             label="Your Watchlist"
-            value={favorites.length}
+            value={formatNumber(favorites.length)}
             hint={favorites.length > 0 ? "Saved locally" : "Click ♥ on any title"}
-            color="var(--ch-emerald)"
+            color="#881337"
           />
           <StatCard
             icon="bi-clock-history"
             label="Recently Viewed"
-            value={recentlyViewed.length}
-            hint={recentlyViewed.length > 0 ? "Jump back in anytime" : "Start browsing titles"}
-            color="var(--ch-sky)"
+            value={formatNumber(recentlyViewed.length)}
+            hint={recentlyViewed.length > 0 ? "Jump back in anytime" : "Start browsing Tamil hits"}
+            color="#0F766E"
           />
         </div>
       </section>
 
-      {/* TRENDING NOW */}
+      {/* POPULAR IN TAMIL NADU (KOLLYWOOD) */}
       <MovieRow
-        eyebrow="Live Charts"
-        title="Trending Now"
-        subtitle={`Top ${trendingType === "all" ? "movies & TV shows" : trendingType === "tv" ? "TV series" : "movies"} ${trendingWindow === "day" ? "today" : "this week"}`}
-        movies={trending}
-        loading={trendingLoading}
+        eyebrow="Kollywood Spotlight · Tamil Nadu"
+        title="Popular Tamil Movies"
+        subtitle="Trending Tamil releases and fan favourites across India"
+        movies={popularTamil}
+        loading={rowsLoading}
         showRank
-        showTypeBadge
-        seeAllTo="/analytics"
-        seeAllLabel="Full Insights"
+        seeAllTo="/discover?lang=ta"
+        seeAllLabel="All Tamil Movies"
         headerActions={
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <div className="ch-segmented" role="group" aria-label="Trending media type">
-              {[
-                { id: "all", label: "All" },
-                { id: "movie", label: "Movies" },
-                { id: "tv", label: "TV" },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  className={`ch-segmented__btn ${trendingType === t.id ? "active" : ""}`}
-                  onClick={() => setTrendingType(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <div className="ch-segmented" role="group" aria-label="Trending time window">
+          <div className="ch-segmented" role="group" aria-label="Hero spotlight region">
+            {[
+              { id: "tamil", label: "Tamil" },
+              { id: "indian", label: "Indian" },
+              { id: "global", label: "Global" },
+            ].map((s) => (
               <button
-                className={`ch-segmented__btn ${trendingWindow === "day" ? "active" : ""}`}
-                onClick={() => setTrendingWindow("day")}
+                key={s.id}
+                className={`ch-segmented__btn ${spotlightScope === s.id ? "active" : ""}`}
+                onClick={() => setSpotlightScope(s.id)}
               >
-                Today
+                {s.label}
               </button>
-              <button
-                className={`ch-segmented__btn ${trendingWindow === "week" ? "active" : ""}`}
-                onClick={() => setTrendingWindow("week")}
-              >
-                Week
-              </button>
-            </div>
+            ))}
           </div>
         }
       />
+
+      {/* NOW PLAYING IN TAMIL NADU */}
+      <MovieRow
+        eyebrow="In Theatres · Tamil Nadu"
+        title="Now Playing in Tamil"
+        subtitle="Latest Tamil theatrical releases in India"
+        movies={nowPlayingTamil}
+        loading={rowsLoading}
+        seeAllTo="/discover?lang=ta&sort=primary_release_date.desc"
+      />
+
+      {/* TOP RATED TAMIL MOVIES */}
+      <MovieRow
+        eyebrow="All-Time Kollywood Classics"
+        title="Top Rated Tamil Movies"
+        movies={topRatedTamil}
+        loading={rowsLoading}
+        seeAllTo="/discover?lang=ta&sort=vote_average.desc"
+      />
+
+      {/* UPCOMING TAMIL RELEASES */}
+      <MovieRow
+        eyebrow="Coming Soon · Tamil Nadu"
+        title="Upcoming Tamil Releases"
+        movies={upcomingTamil}
+        loading={rowsLoading}
+      />
+
+      {/* INDIAN CINEMA SWITCHER ROW */}
+      <MovieRow
+        eyebrow="Pan-India Cinema"
+        title={
+          indianIndustry
+            ? `Popular ${INDIAN_INDUSTRY_TABS.find((t) => t.id === indianIndustry)?.label} Movies`
+            : "Popular Indian Cinema"
+        }
+        subtitle="Browse Tamil, Hindi, Telugu, Malayalam & Kannada hits"
+        movies={indianMovies}
+        loading={indianLoading}
+        seeAllTo={`/discover?lang=${encodeURIComponent(indianIndustry || INDIAN_LANGUAGES)}`}
+        headerActions={
+          <div className="ch-segmented" role="tablist" aria-label="Indian film industry">
+            {INDIAN_INDUSTRY_TABS.map((tab) => (
+              <button
+                key={tab.id || "all"}
+                className={`ch-segmented__btn ${indianIndustry === tab.id ? "active" : ""}`}
+                onClick={() => setIndianIndustry(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
+
+      {/* TOP RATED INDIAN MOVIES */}
+      <MovieRow
+        eyebrow="Critically Acclaimed Across India"
+        title="Top Rated Indian Movies"
+        movies={topRatedIndian}
+        loading={rowsLoading}
+        seeAllTo={`/discover?lang=${encodeURIComponent(INDIAN_LANGUAGES)}&sort=vote_average.desc`}
+      />
+
+      {/* TAMIL WEB SERIES & TV */}
+      {tamilTv.length > 0 && (
+        <MovieRow
+          eyebrow="OTT & Television"
+          title="Popular Tamil Series & Shows"
+          movies={tamilTv}
+          loading={rowsLoading}
+          isTvShow
+          showTypeBadge
+          seeAllTo="/discover?type=tv&lang=ta"
+        />
+      )}
 
       {/* RECENTLY VIEWED */}
       {recentlyViewed.length > 0 && (
@@ -322,48 +441,13 @@ const Home = () => {
         />
       )}
 
-      {/* NOW PLAYING */}
-      <MovieRow
-        eyebrow="In Theatres"
-        title="Now Playing"
-        movies={nowPlaying}
-        loading={rowsLoading}
-        seeAllTo="/discover?sort=primary_release_date.desc"
-      />
-
-      {/* TOP RATED MOVIES */}
-      <MovieRow
-        eyebrow="Critically Acclaimed"
-        title="Top Rated Movies"
-        movies={topRated}
-        loading={rowsLoading}
-        seeAllTo="/discover?sort=vote_average.desc"
-      />
-
-      {/* TOP RATED TAMIL MOVIES */}
-      <MovieRow
-        eyebrow="Regional Spotlight"
-        title="Top Rated Tamil Movies"
-        movies={topRatedTamil}
-        loading={rowsLoading}
-        seeAllTo="/discover?lang=ta&sort=vote_average.desc"
-      />
-
       {/* TOP RATED HOLLYWOOD MOVIES */}
       <MovieRow
-        eyebrow="Hollywood Classics & Hits"
+        eyebrow="Global Cinema"
         title="Top Rated Hollywood Movies"
         movies={topRatedHollywood}
         loading={rowsLoading}
         seeAllTo="/discover?lang=en&sort=vote_average.desc"
-      />
-
-      {/* UPCOMING */}
-      <MovieRow
-        eyebrow="Coming Soon"
-        title="Upcoming Releases"
-        movies={upcoming}
-        loading={rowsLoading}
       />
 
       {/* TRENDING PEOPLE */}
@@ -399,37 +483,18 @@ const Home = () => {
         </section>
       )}
 
-      {/* INTERACTIVE CATEGORY & GENRE EXPLORER */}
+      {/* INTERACTIVE TAMIL & INDIAN CATALOG EXPLORER */}
       <section className="ch-section" style={{ paddingBottom: 48 }}>
         <div className="ch-container">
           <div className="ch-section__header">
             <div className="ch-section__title-group">
-              <span className="ch-section__eyebrow">Explore Catalog</span>
-              <h2 className="ch-section__title">{activeGenreName}</h2>
+              <span className="ch-section__eyebrow">Explore Catalog · India</span>
+              <h2 className="ch-section__title">{explorerTitle}</h2>
               <p className="ch-section__subtitle">
-                Filter dynamically by genre, language, and sort order
+                Switch between Tamil (Kollywood), Indian industries, and global cinema
               </p>
             </div>
             <div className="ch-section__actions">
-              <select
-                className="ch-select"
-                value={langFilter}
-                onChange={(e) => setLangFilter(e.target.value)}
-                aria-label="Filter by language"
-              >
-                <option value="">All Languages</option>
-                <option value="hi">Hindi</option>
-                <option value="ta">Tamil</option>
-                <option value="te">Telugu</option>
-                <option value="ml">Malayalam</option>
-                <option value="kn">Kannada</option>
-                <option value="en">English</option>
-                <option value="ko">Korean</option>
-                <option value="ja">Japanese</option>
-                <option value="es">Spanish</option>
-                <option value="fr">French</option>
-              </select>
-
               <select
                 className="ch-select"
                 value={sortBy}
@@ -443,17 +508,33 @@ const Home = () => {
                 ))}
               </select>
 
-              <Link to="/discover" className="ch-btn ch-btn--secondary ch-btn--sm">
+              <Link
+                to={`/discover${langFilter ? `?lang=${encodeURIComponent(langFilter)}` : ""}`}
+                className="ch-btn ch-btn--secondary ch-btn--sm"
+              >
                 <i className="bi bi-sliders"></i> Advanced Filters
               </Link>
             </div>
           </div>
 
+          {/* INDUSTRY / LANGUAGE QUICK PILLS */}
+          <div className="ch-chip-bar" role="tablist" aria-label="Cinema industry" style={{ marginBottom: 10 }}>
+            {EXPLORER_LANG_PILLS.map((pill) => (
+              <button
+                key={pill.label}
+                className={`ch-chip ${langFilter === pill.code ? "active" : ""}`}
+                onClick={() => setLangFilter(pill.code)}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
           {/* DYNAMIC TMDB GENRE TABS */}
           <div className="ch-chip-bar" role="tablist" aria-label="Movie genres" style={{ marginBottom: 20 }}>
             <button
-              className={`ch-chip ${activeGenre === "popular" ? "active" : ""}`}
-              onClick={() => setActiveGenre("popular")}
+              className={`ch-chip ${activeGenre === "all" ? "active" : ""}`}
+              onClick={() => setActiveGenre("all")}
             >
               All Genres
             </button>
@@ -474,12 +555,12 @@ const Home = () => {
             <ErrorState
               icon="bi-film"
               title="No matching movies found"
-              message="Try switching the genre, language, or sort filter."
+              message="Try switching the genre, industry, or sort filter."
               actionTo={null}
               onRetry={() => {
-                setActiveGenre("popular");
+                setActiveGenre("all");
                 setSortBy("popularity.desc");
-                setLangFilter("");
+                setLangFilter("ta");
               }}
             />
           ) : (

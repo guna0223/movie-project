@@ -15,7 +15,7 @@ import {
   getItemRoute,
 } from "../../utils/formatters";
 
-const HeroSpotlight = ({ items = [], loading = false, genreMap = {} }) => {
+const HeroSpotlight = ({ items = [], loading = false, genreMap = {}, badgeLabel = "Trending" }) => {
   const { isFavorite, toggleFavorite } = useMovieContext();
   const { showToast } = useToast();
 
@@ -123,7 +123,7 @@ const HeroSpotlight = ({ items = [], loading = false, genreMap = {} }) => {
           <div className="ch-hero__content" key={active.id}>
             <div className="ch-hero__eyebrow">
               <span className="ch-badge ch-badge--accent">
-                <i className="bi bi-fire"></i> Trending #{activeIndex + 1}
+                <i className="bi bi-fire"></i> {badgeLabel} #{activeIndex + 1}
               </span>
               <span
                 className="ch-badge"

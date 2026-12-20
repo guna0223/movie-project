@@ -45,7 +45,7 @@ export const DetailsSkeleton = () => (
   <div className="ch-page">
     <div className="ch-container">
       <div className="ch-details-hero__inner" style={{ marginTop: 24 }}>
-        <div className="ch-skeleton" style={{ aspectRatio: "2/3", borderRadius: 20, width: "100%", maxWidth: 300 }} />
+        <div className="ch-skeleton" style={{ aspectRatio: "2/3", borderRadius: 7, width: "100%", maxWidth: 300 }} />
         <div>
           <div className="ch-skeleton" style={{ height: 44, width: "70%", marginBottom: 14 }} />
           <div className="ch-skeleton" style={{ height: 20, width: "45%", marginBottom: 22 }} />

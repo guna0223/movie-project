@@ -54,7 +54,9 @@ const Discover = () => {
     return g ? g.split(",").map(Number).filter(Boolean) : [];
   });
   const [sortBy, setSortBy] = useState(searchParams.get("sort") || "popularity.desc");
-  const [language, setLanguage] = useState(searchParams.get("lang") || "");
+  const [language, setLanguage] = useState(
+    searchParams.has("lang") ? searchParams.get("lang") || "" : "ta"
+  );
   const [yearFrom, setYearFrom] = useState(searchParams.get("from") || "");
   const [yearTo, setYearTo] = useState(searchParams.get("to") || "");
   const [minRating, setMinRating] = useState(Number(searchParams.get("rating")) || 0);
@@ -208,6 +210,31 @@ const Discover = () => {
           </div>
         </div>
 
+        {/* INDUSTRY QUICK PILLS */}
+        <div className="ch-chip-bar" style={{ marginBottom: 14 }}>
+          {[
+            { code: "ta", label: "Tamil · Kollywood" },
+            { code: "ta|hi|te|ml|kn|bn|mr|pa", label: "All Indian Cinema" },
+            { code: "hi", label: "Hindi · Bollywood" },
+            { code: "te", label: "Telugu · Tollywood" },
+            { code: "ml", label: "Malayalam · Mollywood" },
+            { code: "kn", label: "Kannada · Sandalwood" },
+            { code: "en", label: "English · Hollywood" },
+            { code: "", label: "Global" },
+          ].map((ind) => (
+            <button
+              key={ind.label}
+              className={`ch-chip ${language === ind.code ? "active" : ""}`}
+              onClick={() => {
+                setLanguage(ind.code);
+                setPage(1);
+              }}
+            >
+              {ind.label}
+            </button>
+          ))}
+        </div>
+
         {/* FILTER CONSOLE */}
         <div className="ch-filter-panel">
           <div>
@@ -348,7 +375,8 @@ const Discover = () => {
             })}
             {language && (
               <span className="ch-filter-tag">
-                Language: {getLanguageName(language)}
+                Language:{" "}
+                {language.includes("|") ? "All Indian Cinema" : getLanguageName(language)}
                 <button onClick={() => setLanguage("")} aria-label="Remove language filter">
                   <i className="bi bi-x"></i>
                 </button>

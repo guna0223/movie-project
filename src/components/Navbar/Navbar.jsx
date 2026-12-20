@@ -101,18 +101,19 @@ const Navbar = () => {
     .filter(Boolean)
     .join(" ");
 
+  const useLightNavbarLogo = !isDark && (scrolled || !isHeroRoute);
+
   return (
     <>
       <nav className={navClasses} aria-label="Primary navigation">
         <div className="ch-container ch-navbar__inner">
           {/* BRAND */}
           <Link to="/" className="ch-brand" aria-label="CineHub Home">
-            <div className="ch-brand-mark">
-              <i className="bi bi-film"></i>
-            </div>
-            <span className="ch-brand-text">
-              Cine<span>Hub</span>
-            </span>
+            <img
+              src={useLightNavbarLogo ? "/logo/cinehub-logo-light.png" : "/logo/cinehub-logo-dark.png"}
+              alt="CineHub — Watch, Explore, Enjoy"
+              className="ch-brand-logo-full"
+            />
           </Link>
 
           {/* DESKTOP NAV LINKS */}
@@ -250,11 +251,6 @@ const Navbar = () => {
                   </button>
                 </div>
               )}
-            </div>
-
-            {/* CURRENCY INDICATOR */}
-            <div className="ch-currency-pill" title="All financial figures displayed in Indian Rupees (INR)">
-              <span>₹</span> INR
             </div>
 
             {/* REGION SELECTOR */}

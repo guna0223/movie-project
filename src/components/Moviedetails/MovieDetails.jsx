@@ -28,7 +28,7 @@ const MovieDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isFavorite, toggleFavorite, addToRecentlyViewed, region } = useMovieContext();
-  const { rate, rateSource, refreshRate, formatFromUsd, formatINRCompact, toInr } = useCurrency();
+  const { formatFromUsd, formatINRCompact, toInr } = useCurrency();
   const { showToast } = useToast();
 
   const [movie, setMovie] = useState(null);
@@ -334,18 +334,18 @@ const MovieDetails = () => {
                 )}
                 <div
                   className="ch-fact-tile"
-                  title={movie.budget > 0 ? `Exact INR: ${formatFromUsd(movie.budget)} (TMDB USD converted at ₹${rate.toFixed(2)}/USD)` : undefined}
+                  title={movie.budget > 0 ? formatFromUsd(movie.budget) : undefined}
                 >
-                  <div className="ch-fact-tile__label">Budget (INR)</div>
+                  <div className="ch-fact-tile__label">Budget</div>
                   <div className="ch-fact-tile__value tabular-nums">
                     {movie.budget > 0 ? formatFromUsd(movie.budget, { compact: true }) : "N/A"}
                   </div>
                 </div>
                 <div
                   className="ch-fact-tile"
-                  title={movie.revenue > 0 ? `Exact INR: ${formatFromUsd(movie.revenue)} (TMDB USD converted at ₹${rate.toFixed(2)}/USD)` : undefined}
+                  title={movie.revenue > 0 ? formatFromUsd(movie.revenue) : undefined}
                 >
-                  <div className="ch-fact-tile__label">Box Office (INR)</div>
+                  <div className="ch-fact-tile__label">Box Office</div>
                   <div className="ch-fact-tile__value tabular-nums">
                     {movie.revenue > 0 ? formatFromUsd(movie.revenue, { compact: true }) : "N/A"}
                   </div>
@@ -353,9 +353,9 @@ const MovieDetails = () => {
                 {profit !== null && (
                   <div
                     className="ch-fact-tile"
-                    title={`Net difference in INR (converted at ₹${rate.toFixed(2)}/USD)`}
+                    title={formatINRCompact(toInr(profit))}
                   >
-                    <div className="ch-fact-tile__label">Net Return (INR)</div>
+                    <div className="ch-fact-tile__label">Net Return</div>
                     <div
                       className="ch-fact-tile__value tabular-nums"
                       style={{ color: profit >= 0 ? "#4ade80" : "#fda4af" }}
@@ -366,41 +366,6 @@ const MovieDetails = () => {
                   </div>
                 )}
               </div>
-
-              {(movie.budget > 0 || movie.revenue > 0) && (
-                <div
-                  style={{
-                    marginTop: 14,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    flexWrap: "wrap",
-                    fontSize: "0.75rem",
-                    color: "rgba(255,255,255,0.72)",
-                  }}
-                >
-                  <i className="bi bi-currency-exchange"></i>
-                  <span>
-                    Converted to INR ({rateSource === "live" ? "live rate" : "reference rate"}: 1 USD = ₹{rate.toFixed(2)}) · Dates in DD/MM/YYYY (IST)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => refreshRate(true)}
-                    style={{
-                      background: "transparent",
-                      border: "1px solid rgba(255,255,255,0.28)",
-                      borderRadius: 6,
-                      color: "#FAF9F6",
-                      fontSize: "0.7rem",
-                      fontWeight: 600,
-                      padding: "2px 8px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Refresh Rate
-                  </button>
-                </div>
-              )}
 
               {movie.production_companies?.length > 0 && (
                 <div style={{ marginTop: 22, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>

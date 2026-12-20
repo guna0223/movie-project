@@ -6,6 +6,8 @@ import Pagination from "../components/Pagination/Pagination";
 import ErrorState from "../components/ErrorState/ErrorState";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
+  getPopularTamilTvShows,
+  getPopularIndianTvShows,
   getPopularTvShows,
   getTopRatedTvShows,
   getAiringTodayTv,
@@ -17,7 +19,9 @@ import {
 import { LANGUAGE_OPTIONS, formatCompactNumber } from "../utils/formatters";
 
 const TV_FEEDS = [
-  { id: "popular", label: "Popular", icon: "bi-fire" },
+  { id: "tamil", label: "Tamil", icon: "bi-stars" },
+  { id: "indian", label: "Indian", icon: "bi-globe-central-south-asia" },
+  { id: "popular", label: "Global", icon: "bi-fire" },
   { id: "top_rated", label: "Top Rated", icon: "bi-star-fill" },
   { id: "airing_today", label: "Airing Today", icon: "bi-broadcast" },
   { id: "on_the_air", label: "On The Air", icon: "bi-tv" },
@@ -38,7 +42,7 @@ const TvShows = () => {
   useDocumentTitle(query ? `TV Search: ${query}` : "TV Shows");
 
   const [genres, setGenres] = useState([]);
-  const [feed, setFeed] = useState("popular");
+  const [feed, setFeed] = useState("tamil");
   const [activeGenre, setActiveGenre] = useState(null);
   const [sortBy, setSortBy] = useState("popularity.desc");
   const [language, setLanguage] = useState("");
@@ -79,7 +83,9 @@ const TvShows = () => {
           page,
         });
       } else {
-        if (feed === "top_rated") data = await getTopRatedTvShows(page);
+        if (feed === "tamil") data = await getPopularTamilTvShows(page);
+        else if (feed === "indian") data = await getPopularIndianTvShows(page);
+        else if (feed === "top_rated") data = await getTopRatedTvShows(page);
         else if (feed === "airing_today") data = await getAiringTodayTv(page);
         else if (feed === "on_the_air") data = await getOnTheAirTv(page);
         else data = await getPopularTvShows(page);
@@ -101,7 +107,7 @@ const TvShows = () => {
   }, [fetchShows]);
 
   const handleReset = () => {
-    setFeed("popular");
+    setFeed("tamil");
     setActiveGenre(null);
     setSortBy("popularity.desc");
     setLanguage("");
@@ -235,7 +241,7 @@ const TvShows = () => {
               className="ch-btn ch-btn--secondary"
               style={{ width: "100%" }}
               onClick={handleReset}
-              disabled={!hasCustomFilters && feed === "popular"}
+              disabled={!hasCustomFilters && feed === "tamil"}
             >
               <i className="bi bi-arrow-counterclockwise"></i> Reset
             </button>

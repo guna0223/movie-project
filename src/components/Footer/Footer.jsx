@@ -1,28 +1,25 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useTheme } from "../../contexts/ThemeContext";
-import { useCurrency } from "../../contexts/CurrencyContext";
 
 const Footer = () => {
   const { isDark, toggleTheme } = useTheme();
-  const { rate, rateSource } = useCurrency();
 
   return (
     <footer className="ch-footer">
       <div className="ch-container">
         <div className="ch-footer__grid">
           <div>
-            <Link to="/" className="ch-brand">
-              <div className="ch-brand-mark">
-                <i className="bi bi-film"></i>
-              </div>
-              <span className="ch-brand-text">
-                Cine<span>Hub</span>
-              </span>
+            <Link to="/" className="ch-brand" aria-label="CineHub Home">
+              <img
+                src={isDark ? "/logo/cinehub-logo-dark.png" : "/logo/cinehub-logo-light.png"}
+                alt="CineHub — Watch, Explore, Enjoy"
+                className="ch-brand-logo-full ch-brand-logo-full--footer"
+              />
             </Link>
             <p className="ch-footer__desc">
-              India-focused cinema & OTT discovery platform. Explore Indian & global movies, TV
-              series, streaming availability, and box office insights in Indian Rupees (₹).
+              Built for Tamil Nadu & Indian cinema lovers. Explore Kollywood, Hindi, Telugu,
+              Malayalam & Kannada movies, OTT streaming in India, and box office insights.
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <button className="ch-btn ch-btn--secondary ch-btn--sm" onClick={toggleTheme}>
@@ -31,30 +28,26 @@ const Footer = () => {
               </button>
             </div>
             <div className="ch-footer__locale-bar">
-              <span>India (en-IN)</span>
+              <span>Tamil Nadu · India</span>
               <span>·</span>
-              <span>INR (₹)</span>
-              <span>·</span>
-              <span>IST (Asia/Kolkata)</span>
-              <span>·</span>
-              <span>+91</span>
+              <span>IST</span>
             </div>
           </div>
 
           <div>
-            <h4 className="ch-footer__heading">Explore</h4>
+            <h4 className="ch-footer__heading">Tamil & Kollywood</h4>
             <ul className="ch-footer__links">
               <li>
-                <Link to="/">Home</Link>
+                <Link to="/discover?lang=ta">Popular Tamil Movies</Link>
               </li>
               <li>
-                <Link to="/TvShows">TV Shows</Link>
+                <Link to="/discover?lang=ta&sort=primary_release_date.desc">Latest Tamil Releases</Link>
               </li>
               <li>
-                <Link to="/discover">Discover & Filter</Link>
+                <Link to="/discover?lang=ta&sort=vote_average.desc">Top Rated Tamil</Link>
               </li>
               <li>
-                <Link to="/analytics">Box Office & Insights</Link>
+                <Link to="/discover?type=tv&lang=ta">Tamil Web Series</Link>
               </li>
             </ul>
           </div>
@@ -63,23 +56,26 @@ const Footer = () => {
             <h4 className="ch-footer__heading">Indian Cinema</h4>
             <ul className="ch-footer__links">
               <li>
-                <Link to="/discover?lang=hi">Hindi Movies</Link>
+                <Link to="/discover?lang=hi">Hindi (Bollywood)</Link>
               </li>
               <li>
-                <Link to="/discover?lang=ta">Tamil Cinema</Link>
+                <Link to="/discover?lang=te">Telugu (Tollywood)</Link>
               </li>
               <li>
-                <Link to="/discover?lang=te">Telugu Cinema</Link>
+                <Link to="/discover?lang=ml">Malayalam (Mollywood)</Link>
               </li>
               <li>
-                <Link to="/discover?lang=ml">Malayalam Picks</Link>
+                <Link to="/discover?lang=kn">Kannada (Sandalwood)</Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h4 className="ch-footer__heading">Library & Data</h4>
+            <h4 className="ch-footer__heading">Platform & Data</h4>
             <ul className="ch-footer__links">
+              <li>
+                <Link to="/analytics">Box Office & Insights</Link>
+              </li>
               <li>
                 <Link to="/favourite">My Watchlist</Link>
               </li>
@@ -87,11 +83,6 @@ const Footer = () => {
                 <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
                   TMDB API Data
                 </a>
-              </li>
-              <li>
-                <span style={{ fontSize: "0.82rem", color: "var(--ch-text-muted)" }}>
-                  FX: 1 USD = ₹{rate.toFixed(2)} ({rateSource})
-                </span>
               </li>
               <li>
                 <span style={{ fontSize: "0.82rem", color: "var(--ch-text-muted)" }}>
@@ -103,7 +94,7 @@ const Footer = () => {
         </div>
 
         <div className="ch-footer__bottom">
-          <span>© {new Date().getFullYear()} CineHub India. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} CineHub Tamil · India. All rights reserved.</span>
           <span>
             This product uses the TMDB API but is not endorsed or certified by TMDB.
           </span>

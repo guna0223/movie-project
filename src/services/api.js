@@ -126,8 +126,53 @@ export const getTopRatedMovies = async (page = 1) => {
 export const getTopRatedMoviesPage = async (page = 1) =>
   fetchJson("/movie/top_rated", { language: "en-US", page });
 
+const getIsoDateOffset = (daysOffset = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + daysOffset);
+  return date.toISOString().split("T")[0];
+};
+
+export const INDIAN_LANGUAGES = "ta|hi|te|ml|kn|bn|mr|pa";
+
+/* ---------------- TAMIL & INDIAN CINEMA ---------------- */
+export const getPopularTamilMovies = async (page = 1) =>
+  fetchJson("/discover/movie", {
+    language: "en-US",
+    include_adult: false,
+    with_original_language: "ta",
+    region: "IN",
+    sort_by: "popularity.desc",
+    "primary_release_date.lte": getIsoDateOffset(0),
+    page,
+  });
+
+export const getNowPlayingTamilMovies = async (page = 1) =>
+  fetchJson("/discover/movie", {
+    language: "en-US",
+    include_adult: false,
+    with_original_language: "ta",
+    region: "IN",
+    sort_by: "popularity.desc",
+    "primary_release_date.gte": getIsoDateOffset(-120),
+    "primary_release_date.lte": getIsoDateOffset(0),
+    page,
+  });
+
+export const getUpcomingTamilMovies = async (page = 1) =>
+  fetchJson("/discover/movie", {
+    language: "en-US",
+    include_adult: false,
+    with_original_language: "ta",
+    region: "IN",
+    sort_by: "primary_release_date.asc",
+    "primary_release_date.gte": getIsoDateOffset(1),
+    page,
+  });
+
 export const getTopRatedTamilMovies = async (page = 1) => {
   const data = await fetchJson("/discover/movie", {
+    language: "en-US",
+    include_adult: false,
     with_original_language: "ta",
     region: "IN",
     sort_by: "vote_average.desc",
@@ -136,6 +181,46 @@ export const getTopRatedTamilMovies = async (page = 1) => {
   });
   return data.results || [];
 };
+
+export const getPopularIndianMovies = async (lang = "", page = 1) =>
+  fetchJson("/discover/movie", {
+    language: "en-US",
+    include_adult: false,
+    with_original_language: lang || INDIAN_LANGUAGES,
+    region: "IN",
+    sort_by: "popularity.desc",
+    "primary_release_date.lte": getIsoDateOffset(0),
+    page,
+  });
+
+export const getTopRatedIndianMovies = async (page = 1) =>
+  fetchJson("/discover/movie", {
+    language: "en-US",
+    include_adult: false,
+    with_original_language: INDIAN_LANGUAGES,
+    region: "IN",
+    sort_by: "vote_average.desc",
+    "vote_count.gte": 150,
+    page,
+  });
+
+export const getPopularTamilTvShows = async (page = 1) =>
+  fetchJson("/discover/tv", {
+    language: "en-US",
+    include_adult: false,
+    with_original_language: "ta",
+    sort_by: "popularity.desc",
+    page,
+  });
+
+export const getPopularIndianTvShows = async (page = 1) =>
+  fetchJson("/discover/tv", {
+    language: "en-US",
+    include_adult: false,
+    with_original_language: INDIAN_LANGUAGES,
+    sort_by: "popularity.desc",
+    page,
+  });
 
 export const getTopRatedHollywoodMovies = async (page = 1) => {
   const data = await fetchJson("/discover/movie", {
@@ -169,6 +254,7 @@ export const getMoviesByGenre = async (genreId, page = 1) => {
 export const discoverMovies = async (filters = {}) =>
   fetchJson("/discover/movie", {
     language: "en-US",
+    region: filters.region || "IN",
     include_adult: false,
     sort_by: filters.sortBy || "popularity.desc",
     with_genres: filters.genres?.length ? filters.genres.join(",") : undefined,
@@ -178,7 +264,7 @@ export const discoverMovies = async (filters = {}) =>
     "primary_release_date.lte": filters.yearTo ? `${filters.yearTo}-12-31` : undefined,
     "vote_average.gte": filters.minRating > 0 ? filters.minRating : undefined,
     "vote_count.gte":
-      filters.sortBy === "vote_average.desc" ? filters.minVotes || 100 : filters.minVotes || undefined,
+      filters.sortBy === "vote_average.desc" ? filters.minVotes || 50 : filters.minVotes || undefined,
     page: filters.page || 1,
   });
 
