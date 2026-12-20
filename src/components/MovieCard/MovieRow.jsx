@@ -1,60 +1,118 @@
-import React from "react";
+import React, { useRef, useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import MovieCard from "./MovieCard";
-import "../Css/MovieRow.css";
+import { RowSkeleton } from "../Skeleton/Skeleton";
 
-// Skeleton Loader for MovieRow
-export const MovieRowSkeleton = () => (
-    <div className="movie-row-skeleton">
-        {[...Array(10)].map((_, index) => (
-            <div key={index} className="skeleton-card">
-                <div className="skeleton-poster"></div>
-                <div className="skeleton-title"></div>
-            </div>
-        ))}
-    </div>
-);
-
-// MovieRow Component
 const MovieRow = ({
-    title,
-    movies = [],
-    loading = false,
-    isTvShow = false,
-    showTitle = true
+  title,
+  eyebrow,
+  subtitle,
+  movies = [],
+  loading = false,
+  isTvShow = false,
+  showTitle = true,
+  showRank = false,
+  showTypeBadge = false,
+  seeAllTo,
+  seeAllLabel = "See All",
+  headerActions,
 }) => {
-    if (loading) {
-        return (
-            <section className="movie-row">
-                {showTitle && <h2 className="row-title">{title}</h2>}
-                <MovieRowSkeleton />
-            </section>
-        );
-    }
+  const trackRef = useRef(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(true);
 
-    if (!movies || movies.length === 0) {
-        return null;
-    }
+  const updateScrollState = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanLeft(el.scrollLeft > 8);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
 
-    return (
-        <>
-            <section className="movie-row">
-                {showTitle && <h2 className="row-title">{title}</h2>}
-                <div className="movie-row-container">
-                    <div className="movie-row-grid">
-                        {movies.slice(0, 15).map((movie) => (
-                            <MovieCard
-                                key={movie.id}
-                                movie={movie}
-                                isTvShow={isTvShow}
-                                variant="row"
-                            />
-                        ))}
-                    </div>
-                </div>
-            </section>
-            <hr />
-        </>
-    );
+  useEffect(() => {
+    updateScrollState();
+    const el = trackRef.current;
+    if (!el) return;
+    el.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      el.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [movies, loading]);
+
+  const scrollBy = (direction) => {
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * Math.max(el.clientWidth * 0.8, 360), behavior: "smooth" });
+  };
+
+  if (!loading && (!movies || movies.length === 0)) {
+    return null;
+  }
+
+  return (
+    <section className="ch-section">
+      <div className="ch-container">
+        {showTitle && (
+          <div className="ch-section__header">
+            <div className="ch-section__title-group">
+              {eyebrow && <span className="ch-section__eyebrow">{eyebrow}</span>}
+              <h2 className="ch-section__title">{title}</h2>
+              {subtitle && <p className="ch-section__subtitle">{subtitle}</p>}
+            </div>
+            <div className="ch-section__actions">
+              {headerActions}
+              {seeAllTo && (
+                <Link to={seeAllTo} className="ch-btn ch-btn--ghost ch-btn--sm">
+                  {seeAllLabel} <i className="bi bi-arrow-right"></i>
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <RowSkeleton count={8} />
+        ) : (
+          <div className="ch-row-wrapper">
+            {canLeft && (
+              <button
+                type="button"
+                className="ch-row-arrow ch-row-arrow--left"
+                onClick={() => scrollBy(-1)}
+                aria-label={`Scroll ${title} left`}
+              >
+                <i className="bi bi-chevron-left"></i>
+              </button>
+            )}
+
+            <div className="ch-row-track" ref={trackRef}>
+              {movies.slice(0, 20).map((item, idx) => (
+                <MovieCard
+                  key={`${item.media_type || (isTvShow ? "tv" : "movie")}-${item.id}`}
+                  movie={item}
+                  isTvShow={isTvShow}
+                  rank={showRank ? idx + 1 : undefined}
+                  showTypeBadge={showTypeBadge}
+                />
+              ))}
+            </div>
+
+            {canRight && (
+              <button
+                type="button"
+                className="ch-row-arrow ch-row-arrow--right"
+                onClick={() => scrollBy(1)}
+                aria-label={`Scroll ${title} right`}
+              >
+                <i className="bi bi-chevron-right"></i>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 };
 
 export default MovieRow;

@@ -1,29 +1,31 @@
-import React from "react";
-import "./components/Css/App.css"
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
-import "bootstrap/dist/css/bootstrap.min.css";
-import Nav from "./components/Navbar/Navbar";
+import React, { Suspense } from "react";
+import { Outlet } from "react-router-dom";
+import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
-import MovieDetails from "./components/Moviedetails/MovieDetails";
-import TvDetails from "./components/TvShowsDetails/TvShowsDetails";
+import ScrollToTop from "./components/ScrollToTop/ScrollToTop";
+import { GridSkeleton } from "./components/Skeleton/Skeleton";
 
-
-import { Outlet, Link } from "react-router-dom";
+const PageFallback = () => (
+  <div className="ch-page">
+    <div className="ch-container">
+      <GridSkeleton count={10} />
+    </div>
+  </div>
+);
 
 const App = () => {
-    return (
-        <>
-            <header>
-                <Nav />
-            </header>
-            <main>
-                <Outlet />
-            </main>
-            <footer>
-                <Footer />
-            </footer>
-        </>
-    )
-}
+  return (
+    <div className="ch-app">
+      <ScrollToTop />
+      <Navbar />
+      <main className="ch-main">
+        <Suspense fallback={<PageFallback />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <Footer />
+    </div>
+  );
+};
 
 export default App;
